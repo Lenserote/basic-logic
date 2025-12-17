@@ -1,0 +1,1681 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>邏輯證明大師</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* 解決一些基本的閃爍問題 */
+        body { margin: 0; padding: 0; background-color: #f8fafc; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useCallback } = React;
+
+        /**
+         * ------------------------------------------------------------------
+         * 1. 圖標系統 (內建 SVG)
+         * ------------------------------------------------------------------
+         */
+        const ICONS = {
+          brain: <path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.98-3A2.5 2.5 0 0 1 9.5 2Z M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.98-3A2.5 2.5 0 0 0 14.5 2Z" />,
+          bookOpen: <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />,
+          clock: <g><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></g>,
+          calculator: <g><rect width="16" height="20" x="4" y="2" rx="2" /><line x1="8" x2="16" y1="6" y2="6" /><line x1="16" x2="16" y1="14" y2="18" /><path d="M16 10h.01" /><path d="M12 10h.01" /><path d="M8 10h.01" /><path d="M12 14h.01" /><path d="M8 14h.01" /><path d="M12 18h.01" /><path d="M8 18h.01" /></g>,
+          list: <g><line x1="8" x2="21" y1="6" y2="6" /><line x1="8" x2="21" y1="12" y2="12" /><line x1="8" x2="21" y1="18" y2="18" /><line x1="3" x2="3.01" y1="6" y2="6" /><line x1="3" x2="3.01" y1="12" y2="12" /><line x1="3" x2="3.01" y1="18" y2="18" /></g>,
+          grid: <g><rect width="7" height="7" x="3" y="3" rx="1" /><rect width="7" height="7" x="14" y="3" rx="1" /><rect width="7" height="7" x="14" y="14" rx="1" /><rect width="7" height="7" x="3" y="14" rx="1" /></g>,
+          trophy: <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6 M18 9h1.5a2.5 2.5 0 0 0 0-5H18 M4 22h16 M2 22h20 M12 6a4 4 0 0 0-10.43 4c.29 4.68 3.5 9 10.43 9 6.94 0 10.14-4.33 10.43-9A4 4 0 0 0 12 6z M12 15v7" />,
+          rotateCcw: <g><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /></g>,
+          flag: <g><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z" /><line x1="4" x2="4" y1="22" y2="15" /></g>,
+          xCircle: <g><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></g>,
+          settings: <g><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.39a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" /><circle cx="12" cy="12" r="3" /></g>,
+          chevronRight: <path d="m9 18 6-6-6-6" />,
+          helpCircle: <g><circle cx="12" cy="12" r="10" /><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" /><path d="M12 17h.01" /></g>,
+          refreshCw: <g><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" /><path d="M16 16h5v5" /></g>,
+          skipForward: <g><polygon points="5 4 15 12 5 20 5 4" /><line x1="19" x2="19" y1="5" y2="19" /></g>,
+          smartphone: <g><rect width="14" height="20" x="5" y="2" rx="2" ry="2" /><path d="M12 18h.01" /></g>,
+          monitor: <g><rect width="20" height="14" x="2" y="3" rx="2" /><line x1="8" x2="16" y1="21" y2="21" /><line x1="12" x2="12" y1="17" y2="21" /></g>,
+          lightbulb: <path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-1 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" />,
+          alertTriangle: <g><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z" /><line x1="12" y1="9" x2="12" y2="13" /><line x1="12" y1="17" x2="12.01" y2="17" /></g>,
+          undo: <g><path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" /></g>,
+          volume2: <g><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /></g>,
+          volumeX: <g><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></g>,
+          book: <g><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" /><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" /></g>,
+          save: <g><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" /><polyline points="17 21 17 13 7 13 7 21" /><polyline points="7 3 7 8 15 8" /></g>
+        };
+
+        const Icon = ({ name, size = 24, className = "" }) => {
+          const content = ICONS[name] || ICONS.helpCircle;
+          return (
+            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{content}</svg>
+          );
+        };
+
+        // --- 音效控制器 ---
+        const SoundController = {
+          playTone: (freq, type, duration) => {
+            if (typeof window === 'undefined') return;
+            try {
+              const AudioContext = window.AudioContext || window.webkitAudioContext;
+              if (!AudioContext) return;
+              const ctx = new AudioContext();
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = type;
+              osc.frequency.setValueAtTime(freq, ctx.currentTime);
+              gain.gain.setValueAtTime(0.1, ctx.currentTime);
+              gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + duration);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start();
+              osc.stop(ctx.currentTime + duration);
+            } catch (e) { console.error(e); }
+          },
+          playSelect: () => SoundController.playTone(400, 'sine', 0.1),
+          playSuccess: () => {
+            setTimeout(() => SoundController.playTone(600, 'sine', 0.1), 0);
+            setTimeout(() => SoundController.playTone(800, 'sine', 0.2), 100);
+          },
+          playError: () => SoundController.playTone(150, 'sawtooth', 0.3),
+          playVictory: () => {
+            [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => SoundController.playTone(f, 'square', 0.2), i * 150));
+          }
+        };
+
+        /**
+         * ------------------------------------------------------------------
+         * 2. 邏輯定義與核心引擎
+         * ------------------------------------------------------------------
+         */
+
+        const SYMBOLS = { AND: '&', OR: '|', IMP: '>', IFF: '=', NOT: '~' };
+
+        const RULES = {
+          IMPLICATION: [
+            { code: 'MP', name: 'MP (前件肯定)', desc: ['P>Q, P ⊢ Q'] },
+            { code: 'MT', name: 'MT (後件否定)', desc: ['P>Q, ~Q ⊢ ~P'] },
+            { code: 'HS', name: 'HS (假言三段)', desc: ['P>Q, Q>R ⊢ P>R'] },
+            { code: 'DS', name: 'DS (選言三段)', desc: ['P|Q, ~P ⊢ Q', 'P|Q, ~Q ⊢ P'] },
+            { code: 'CD', name: 'CD (二難推論)', desc: ['(P>Q)&(R>S), P|R ⊢ Q|S', 'P>Q, R>S, P|R ⊢ Q|S'] },
+            { code: 'Simp', name: 'Simp (簡化律)', desc: ['P&Q ⊢ P', 'P&Q ⊢ Q'], hasChoice: true },
+            { code: 'Conj', name: 'Conj (連言律)', desc: ['P, Q ⊢ P&Q'], hasChoice: true },
+            { code: 'Add', name: 'Add (加法律)', desc: ['P ⊢ P|Q', 'P ⊢ Q|P'], hasInput: true },
+          ],
+          EQUIVALENCE: [
+            { code: 'DN', name: 'DN (雙重否定)', desc: ['P :: ~~P'], hasChoice: true },
+            { code: 'DeM', name: 'DeM (笛摩根)', desc: ['~(P&Q) :: ~P|~Q', '~(P|Q) :: ~P&~Q', '~P|~Q :: ~(P&Q)', '~P&~Q :: ~(P|Q)'], hasChoice: true },
+            { code: 'Comm', name: 'Comm (交換律)', desc: ['P|Q :: Q|P', 'P&Q :: Q&P'], hasChoice: true },
+            { code: 'Assoc', name: 'Assoc (結合律)', desc: ['(P|Q)|R :: P|(Q|R)', '(P&Q)&R :: P&(Q&R)'], hasChoice: true },
+            { code: 'Dist', name: 'Dist (分配律)', desc: ['P&(Q|R) :: (P&Q)|(P&R)', 'P|(Q&R) :: (P|Q)&(P|R)'], hasChoice: true },
+            { code: 'Contra', name: 'Contra (異質位換)', desc: ['P>Q :: ~Q>~P'], hasChoice: true },
+            { code: 'Impl', name: 'Impl (蘊含律)', desc: ['P>Q :: ~P|Q'], hasChoice: true },
+            { code: 'Equiv', name: 'Equiv (等值律)', desc: ['P=Q :: (P>Q)&(Q>P)', 'P=Q :: (P&Q)|(~P&~Q)'], hasChoice: true },
+            { code: 'Exp', name: 'Exp (輸出律)', desc: ['(P&Q)>R :: P>(Q>R)'], hasChoice: true },
+            { code: 'Taut', name: 'Taut (重複律)', desc: ['P :: P|P', 'P :: P&P', 'P|P :: P', 'P&P :: P'], hasChoice: true },
+          ]
+        };
+
+        // --- 字串與邏輯輔助函數 ---
+
+        const stripOuterParens = (s) => {
+          if (s.startsWith('(') && s.endsWith(')')) {
+            let balance = 0;
+            let isWrapper = true;
+            for (let i = 0; i < s.length - 1; i++) {
+              if (s[i] === '(') balance++;
+              if (s[i] === ')') balance--;
+              if (balance === 0) { isWrapper = false; break; }
+            }
+            if (isWrapper) return s.slice(1, -1);
+          }
+          return s;
+        };
+
+        const normalizeFormula = (formula) => {
+          let prev = formula;
+          while (true) {
+            let s = prev.trim();
+            if (s.startsWith('(') && s.endsWith(')')) {
+              let balance = 0;
+              let isWrapper = true;
+              for (let i = 0; i < s.length - 1; i++) {
+                if (s[i] === '(') balance++;
+                if (s[i] === ')') balance--;
+                if (balance === 0) { isWrapper = false; break; }
+              }
+              if (isWrapper) s = s.slice(1, -1);
+            }
+            if (s === prev) break;
+            prev = s;
+          }
+          return prev;
+        };
+
+        const findMainOpIndex = (formula) => {
+          let balance = 0;
+          let candidates = [];
+          for (let i = 0; i < formula.length; i++) {
+            const char = formula[i];
+            if (char === '(') balance++;
+            else if (char === ')') balance--;
+            else if (balance === 0) {
+              if ([SYMBOLS.IMP, SYMBOLS.IFF, SYMBOLS.AND, SYMBOLS.OR].includes(char)) {
+                candidates.push({ idx: i, char });
+              }
+            }
+          }
+          if (candidates.length > 0) return candidates[0]; 
+          return null;
+        };
+
+        const splitFormula = (f) => {
+          f = stripOuterParens(f);
+          const opData = findMainOpIndex(f);
+          if (!opData) {
+            if (f.startsWith(SYMBOLS.NOT)) return { left: null, op: SYMBOLS.NOT, right: f.slice(1) };
+            return { left: f, op: null, right: null }; 
+          }
+          return {
+            left: f.substring(0, opData.idx),
+            op: opData.char,
+            right: f.substring(opData.idx + 1)
+          };
+        };
+
+        const areEqual = (f1, f2) => {
+          if (!f1 || !f2) return false;
+          return normalizeFormula(f1) === normalizeFormula(f2);
+        };
+
+        const getRandomVars = (count = 3) => {
+          const pool = ['P', 'Q', 'R', 'S', 'A', 'B', 'C'];
+          return pool.sort(() => 0.5 - Math.random()).slice(0, count);
+        };
+
+        // Generates specifically structured variables to force usage of complex rules
+        const generateStructuralVar = (type) => {
+           const vars = ['A', 'B', 'C', 'D'];
+           const v1 = vars[Math.floor(Math.random() * vars.length)];
+           const v2 = vars[Math.floor(Math.random() * vars.length)];
+           
+           switch(type) {
+              case 'ASSOC': 
+                 return `(${v1}${SYMBOLS.AND}${v2})`; 
+              case 'DIST':
+                 return `(${v1}${SYMBOLS.OR}${v2})`;
+              case 'DEM':
+                 return `~(${v1}${SYMBOLS.AND}${v2})`;
+              case 'EXP':
+                 return `(${v1}${SYMBOLS.AND}${v2})`;
+              case 'EQUIV':
+                 return `(${v1}${SYMBOLS.IMP}${v2})`;
+              default:
+                 return v1;
+           }
+        };
+
+        const renderSymbol = (text) => {
+           return text.replace(/>/g, '→').replace(/=/g, '↔').replace(/&/g, '∧').replace(/\|/g, '∨').replace(/~/g, '¬');
+        };
+
+        // ------------------------------------------------------------------
+        // 3. 題目生成器
+        // ------------------------------------------------------------------
+        const generateProblem = (difficulty, allowEquivalence, ruleDeck) => {
+          const steps = difficulty === 'easy' ? 2 : difficulty === 'medium' ? 3 : 5;
+          const vars = getRandomVars(3);
+          let currentPremises = [vars[0]]; 
+          let conclusion = vars[0];
+          let solutionSteps = []; 
+
+          const basicRules = [0, 1, 2, 3, 4, 5, 6, 7]; 
+          const allowedRules = allowEquivalence 
+            ? [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17] 
+            : basicRules;
+
+          const isValidDeck = ruleDeck.every(r => allowedRules.includes(r));
+          if (ruleDeck.length === 0 || !isValidDeck) {
+            ruleDeck.length = 0;
+            ruleDeck.push(...allowedRules);
+            ruleDeck.sort(() => Math.random() - 0.5);
+          }
+
+          for (let i = 0; i < steps; i++) {
+            if (ruleDeck.length === 0) {
+              ruleDeck.push(...allowedRules);
+              ruleDeck.sort(() => Math.random() - 0.5);
+            }
+            
+            const targetIdx = Math.floor(Math.random() * currentPremises.length);
+            const target = currentPremises[targetIdx];
+            currentPremises.splice(targetIdx, 1); 
+
+            let mode = -1;
+            let deckIndex = -1;
+
+            for (let j = ruleDeck.length - 1; j >= 0; j--) {
+              const m = ruleDeck[j];
+              const s = splitFormula(target);
+              let fit = true;
+
+              // Applicability Checks
+              if (m === 6 && s.op !== SYMBOLS.OR) fit = false; // CD needs OR
+              else if (m === 7 && s.op !== SYMBOLS.OR) fit = false; // Add needs OR
+              else if (m === 9 && target.length < 3) fit = false; // DeM
+              else if (m === 10 && s.op !== SYMBOLS.AND && s.op !== SYMBOLS.OR) fit = false; // Comm
+              else if (m === 11 && !s.op) fit = false; // Assoc
+              else if (m === 12 && s.op !== SYMBOLS.AND && s.op !== SYMBOLS.OR) fit = false; // Dist
+              else if (m === 13 && s.op !== SYMBOLS.IMP) fit = false; // Contra
+              else if (m === 14 && s.op !== SYMBOLS.OR && s.op !== SYMBOLS.IMP) fit = false; // Impl
+              else if (m === 15 && s.op !== SYMBOLS.IFF) fit = false; // Equiv
+              else if (m === 16 && s.op !== SYMBOLS.IMP) fit = false; // Exp
+              
+              if (fit) {
+                mode = m;
+                deckIndex = j;
+                break;
+              }
+            }
+
+            if (mode === -1) {
+               mode = (allowEquivalence && Math.random() > 0.7 && target.length < 20) ? 17 : 0; 
+            } else {
+               ruleDeck.splice(deckIndex, 1);
+            }
+
+            if (target.length > 25) mode = 17; 
+
+            // --- Structural Seeding ---
+            let otherVar = null;
+            let seedType = 'SIMPLE';
+            
+            const rand = Math.random();
+            if (rand < 0.2) seedType = 'ASSOC';
+            else if (rand < 0.4) seedType = 'DIST';
+            else if (rand < 0.6) seedType = 'DEM';
+            else if (rand < 0.7) seedType = 'EXP';
+
+            if (seedType !== 'SIMPLE' && allowEquivalence) {
+                otherVar = generateStructuralVar(seedType);
+            } else {
+                let safeVars = vars.filter(v => !target.includes(v) && v !== conclusion);
+                let rawVar = safeVars.length > 0 ? safeVars[Math.floor(Math.random() * safeVars.length)] : 'Z';
+                otherVar = Math.random() > 0.5 ? `~${rawVar}` : rawVar;
+            }
+
+            let newPremises = [];
+            let stepDesc = "";
+            let premiseRefs = []; 
+
+            try {
+              switch (mode) {
+                case 0: // MP
+                  newPremises = [`(${otherVar}${SYMBOLS.IMP}${target})`, otherVar];
+                  stepDesc = `MP: 由 ${otherVar}, ${otherVar}${SYMBOLS.IMP}${target} 推導出 ${target}`;
+                  premiseRefs = [otherVar, `${otherVar}${SYMBOLS.IMP}${target}`];
+                  break;
+                case 1: // MT
+                   if (target.startsWith('~')) {
+                     const base = target.slice(1);
+                     newPremises = [`(${base}${SYMBOLS.IMP}${otherVar})`, `~${otherVar}`];
+                     stepDesc = `MT: 由 ${base}${SYMBOLS.IMP}${otherVar}, ~${otherVar} 推導出 ${target}`;
+                     premiseRefs = [`${base}${SYMBOLS.IMP}${otherVar}`, `~${otherVar}`];
+                   } else {
+                     newPremises = [`(${otherVar}${SYMBOLS.IMP}${target})`, otherVar]; 
+                     stepDesc = `MP: 由 ${otherVar}, ${otherVar}${SYMBOLS.IMP}${target} 推導出 ${target}`;
+                     premiseRefs = [otherVar, `${otherVar}${SYMBOLS.IMP}${target}`];
+                   }
+                   break;
+                case 2: // DS
+                  if (Math.random() > 0.5) {
+                     newPremises = [`(${otherVar}${SYMBOLS.OR}${target})`, `~${otherVar}`];
+                     stepDesc = `DS: 由 ${otherVar}${SYMBOLS.OR}${target}, ~${otherVar} 推導出 ${target}`;
+                     premiseRefs = [`${otherVar}${SYMBOLS.OR}${target}`, `~${otherVar}`];
+                  } else {
+                     newPremises = [`(${target}${SYMBOLS.OR}${otherVar})`, `~${otherVar}`];
+                     stepDesc = `DS: 由 ${target}${SYMBOLS.OR}${otherVar}, ~${otherVar} 推導出 ${target}`;
+                     premiseRefs = [`${target}${SYMBOLS.OR}${otherVar}`, `~${otherVar}`];
+                  }
+                  break;
+                case 3: // Simp
+                   if (Math.random() > 0.5) {
+                     newPremises = [`(${target}${SYMBOLS.AND}${otherVar})`];
+                     stepDesc = `Simp: 由 ${target}${SYMBOLS.AND}${otherVar} 推導出 ${target}`;
+                     premiseRefs = [`${target}${SYMBOLS.AND}${otherVar}`];
+                   } else {
+                     newPremises = [`(${otherVar}${SYMBOLS.AND}${target})`];
+                     stepDesc = `Simp: 由 ${otherVar}${SYMBOLS.AND}${target} 推導出 ${target}`;
+                     premiseRefs = [`${otherVar}${SYMBOLS.AND}${target}`];
+                   }
+                  break;
+                case 4: // Conj
+                  if (target.includes(SYMBOLS.AND)) {
+                    const parts = splitFormula(target);
+                    if (parts.op === SYMBOLS.AND) {
+                       newPremises = [parts.left, parts.right];
+                       stepDesc = `Conj: 由 ${parts.left}, ${parts.right} 推導出 ${target}`;
+                       premiseRefs = [parts.left, parts.right];
+                    } else {
+                       newPremises = [`(${target}${SYMBOLS.AND}${otherVar})`];
+                       stepDesc = `Simp: 由 ${target}${SYMBOLS.AND}${otherVar} 推導出 ${target}`;
+                       premiseRefs = [`${target}${SYMBOLS.AND}${otherVar}`];
+                    }
+                  } else {
+                     newPremises = [`(${target}${SYMBOLS.AND}${otherVar})`];
+                     stepDesc = `Simp: 由 ${target}${SYMBOLS.AND}${otherVar} 推導出 ${target}`;
+                     premiseRefs = [`${target}${SYMBOLS.AND}${otherVar}`];
+                  }
+                  break;
+                case 5: // HS
+                  if (target.includes(SYMBOLS.IMP)) {
+                    const parts = splitFormula(target);
+                    if (parts.op === SYMBOLS.IMP) {
+                      newPremises = [`(${parts.left}${SYMBOLS.IMP}${otherVar})`, `(${otherVar}${SYMBOLS.IMP}${parts.right})`];
+                      stepDesc = `HS: 由 ${parts.left}${SYMBOLS.IMP}${otherVar}, ${otherVar}${SYMBOLS.IMP}${parts.right} 推導出 ${target}`;
+                      premiseRefs = [`${parts.left}${SYMBOLS.IMP}${otherVar}`, `${otherVar}${SYMBOLS.IMP}${parts.right}`];
+                    } else {
+                       newPremises = [`(${otherVar}${SYMBOLS.IMP}${target})`, otherVar];
+                       stepDesc = `MP: 由 ${otherVar}, ${otherVar}${SYMBOLS.IMP}${target} 推導出 ${target}`;
+                       premiseRefs = [otherVar, `${otherVar}${SYMBOLS.IMP}${target}`];
+                    }
+                  } else {
+                     newPremises = [`(${otherVar}${SYMBOLS.IMP}${target})`, otherVar];
+                     stepDesc = `MP: 由 ${otherVar}, ${otherVar}${SYMBOLS.IMP}${target} 推導出 ${target}`;
+                     premiseRefs = [otherVar, `${otherVar}${SYMBOLS.IMP}${target}`];
+                  }
+                  break;
+                case 6: // CD
+                  const cdParts = splitFormula(target);
+                  if (cdParts.op === SYMBOLS.OR) {
+                     const P = otherVar; const R = `~${otherVar}`;
+                     const imp1 = `(${P}${SYMBOLS.IMP}${cdParts.left})`; const imp2 = `(${R}${SYMBOLS.IMP}${cdParts.right})`;
+                     newPremises = [imp1, imp2, `(${P}${SYMBOLS.OR}${R})`]; stepDesc = `CD`; premiseRefs = [imp1, imp2, `(${P}${SYMBOLS.OR}${R})`];
+                  } else { newPremises = [target]; }
+                  break;
+                case 7: // Add
+                  const addParts = splitFormula(target);
+                  if (addParts.op === SYMBOLS.OR) {
+                     const keepLeft = Math.random() > 0.5; const p = keepLeft ? addParts.left : addParts.right;
+                     newPremises = [p]; stepDesc = `Add`; premiseRefs = [p];
+                  }
+                  break;
+                case 8: // DN
+                  newPremises = [`~~${target}`];
+                  stepDesc = `DN: 由 ~~${target} 推導出 ${target}`;
+                  premiseRefs = [`~~${target}`];
+                  break;
+                case 9: // DeM
+                  if (target.includes(SYMBOLS.OR)) {
+                     const demS = splitFormula(target);
+                     if (demS.left.startsWith('~') && demS.right.startsWith('~')) {
+                        const p = `~(${demS.left.slice(1)}${SYMBOLS.AND}${demS.right.slice(1)})`; newPremises = [p]; stepDesc = `DeM`; premiseRefs = [p];
+                     } else { newPremises = [`~~${target}`]; stepDesc = `DN`; premiseRefs = [`~~${target}`]; }
+                  } else { newPremises = [`~~${target}`]; stepDesc = `DN`; premiseRefs = [`~~${target}`]; }
+                  break;
+                case 10: // Comm
+                  const commS = splitFormula(target);
+                  if (commS.op === SYMBOLS.AND || commS.op === SYMBOLS.OR) {
+                     const p = `(${commS.right}${commS.op}${commS.left})`; newPremises = [p]; stepDesc = `Comm`; premiseRefs = [p];
+                  }
+                  break;
+                case 11: // Assoc
+                  const assocS = splitFormula(target);
+                  if (assocS.op && (assocS.op === SYMBOLS.AND || assocS.op === SYMBOLS.OR)) {
+                     const right = splitFormula(assocS.right || '');
+                     if (right.op === assocS.op) {
+                        const p = `((${assocS.left}${assocS.op}${right.left})${assocS.op}${right.right})`; newPremises = [p]; stepDesc = `Assoc`; premiseRefs = [p];
+                     } else { newPremises = [`${target}${SYMBOLS.OR}${target}`]; stepDesc = `Taut`; premiseRefs = [`${target}${SYMBOLS.OR}${target}`]; }
+                  }
+                  break;
+                case 12: // Dist
+                  const distS = splitFormula(target);
+                  if (distS.op === SYMBOLS.AND) {
+                     const r = splitFormula(distS.right);
+                     if (r.op === SYMBOLS.OR) {
+                        const p = `((${distS.left}${SYMBOLS.AND}${r.left})${SYMBOLS.OR}(${distS.left}${SYMBOLS.AND}${r.right}))`; newPremises = [p]; stepDesc = `Dist`; premiseRefs = [p];
+                     } else { newPremises = [`~~${target}`]; stepDesc = `DN`; premiseRefs = [`~~${target}`]; }
+                  } else { newPremises = [`~~${target}`]; stepDesc = `DN`; premiseRefs = [`~~${target}`]; }
+                  break;
+                case 13: // Contra
+                  const transS = splitFormula(target);
+                  if (transS.op === SYMBOLS.IMP) {
+                     const p = `(~${transS.right}${SYMBOLS.IMP}~${transS.left})`; newPremises = [p]; stepDesc = `Contra`; premiseRefs = [p];
+                  }
+                  break;
+                case 14: // Impl
+                  const implS = splitFormula(target);
+                  if (implS.op === SYMBOLS.IMP) {
+                     const p = `(~${implS.left}${SYMBOLS.OR}${implS.right})`; newPremises = [p]; stepDesc = `Impl`; premiseRefs = [p];
+                  } else if (implS.op === SYMBOLS.OR && implS.left.startsWith('~')) {
+                     const p = `(${implS.left.slice(1)}${SYMBOLS.IMP}${implS.right})`; newPremises = [p]; stepDesc = `Impl`; premiseRefs = [p];
+                  }
+                  break;
+                case 15: // Equiv
+                  const equivS = splitFormula(target);
+                  if (equivS.op === SYMBOLS.IFF) {
+                     const p = `((${equivS.left}${SYMBOLS.IMP}${equivS.right})${SYMBOLS.AND}(${equivS.right}${SYMBOLS.IMP}${equivS.left}))`; newPremises = [p]; stepDesc = `Equiv`; premiseRefs = [p];
+                  }
+                  break;
+                case 16: // Exp
+                  const expS = splitFormula(target);
+                  if (expS.op === SYMBOLS.IMP) {
+                     const right = splitFormula(expS.right);
+                     if (right.op === SYMBOLS.IMP) {
+                        const p = `((${expS.left}${SYMBOLS.AND}${right.left})${SYMBOLS.IMP}${right.right})`; newPremises = [p]; stepDesc = `Exp`; premiseRefs = [p];
+                     } else { newPremises = [`~~${target}`]; stepDesc = `DN`; premiseRefs = [`~~${target}`]; }
+                  }
+                  break;
+                case 17: // Taut
+                  newPremises = [`(${target}${SYMBOLS.OR}${target})`]; stepDesc = `Taut`; premiseRefs = [`(${target}${SYMBOLS.OR}${target})`];
+                  break;
+                default: newPremises = [target]; stepDesc = "維持不變";
+              }
+            } catch (e) {
+              newPremises = [target];
+              stepDesc = "維持不變";
+            }
+            
+            if (newPremises.length === 0) {
+                newPremises = [target];
+            } else {
+                if (stepDesc !== "維持不變") {
+                   solutionSteps.unshift({ desc: stepDesc, refs: premiseRefs });
+                }
+            }
+            
+            currentPremises.push(...newPremises);
+          }
+
+          const uniquePremises = [...new Set(currentPremises)];
+          if (uniquePremises.length === 0) uniquePremises.push('P');
+
+          return {
+            premises: uniquePremises.map((p, idx) => ({ 
+              id: idx + 1, 
+              content: stripOuterParens(p), 
+              source: '前提', 
+              ref: [] 
+            })),
+            conclusion: stripOuterParens(conclusion),
+            difficulty: difficulty,
+            solution: solutionSteps
+          };
+        };
+
+        // ------------------------------------------------------------------
+        // 4. 子畫面組件
+        // ------------------------------------------------------------------
+
+        const ToastContainer = ({ toasts }) => (
+          <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 flex flex-col gap-2 z-50 pointer-events-none w-full max-w-sm px-4">
+            {toasts.map((toast) => (
+              <div 
+                key={toast.id} 
+                className={`p-3 rounded-lg shadow-lg text-white text-sm font-medium flex items-center justify-center transition-all duration-300 ${toast.type === 'error' ? 'bg-red-500' : 'bg-emerald-600'} animate-in slide-in-from-bottom-5 fade-in`}
+              >
+                {toast.type === 'error' ? <Icon name="alertTriangle" size={18} className="mr-2"/> : <Icon name="flag" size={18} className="mr-2"/>}
+                {toast.message}
+              </div>
+            ))}
+          </div>
+        );
+
+        const RuleModal = ({ show, onClose }) => {
+          if (!show) return null;
+          return (
+            <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 animate-in fade-in duration-200">
+              <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col">
+                <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl">
+                  <h3 className="text-xl font-bold text-slate-800 flex items-center gap-2">
+                    <Icon name="book" size={24} className="text-indigo-600" /> 規則百科
+                  </h3>
+                  <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1 rounded-full hover:bg-slate-200 transition">
+                     <Icon name="xCircle" size={24} />
+                  </button>
+                </div>
+                <div className="p-6 overflow-y-auto flex-1 bg-white">
+                   <div className="mb-6">
+                     <h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">蘊含規則 (Implication Rules)</h4>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                       {RULES.IMPLICATION.map(rule => (
+                         <div key={rule.code} className="p-3 border border-slate-200 rounded-lg">
+                            <div className="font-bold text-indigo-700 mb-1">{rule.name}</div>
+                            {rule.desc.map((d, i) => (
+                               <div key={i} className="text-sm text-slate-600 font-mono bg-slate-50 p-1 rounded mb-1 last:mb-0">{renderSymbol(d)}</div>
+                            ))}
+                         </div>
+                       ))}
+                     </div>
+                   </div>
+                   
+                   <div>
+                     <h4 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3">等值規則 (Equivalence Rules)</h4>
+                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                       {RULES.EQUIVALENCE.map(rule => (
+                         <div key={rule.code} className="p-3 border border-slate-200 rounded-lg">
+                            <div className="font-bold text-emerald-700 mb-1">{rule.name}</div>
+                            {rule.desc.map((d, i) => (
+                               <div key={i} className="text-sm text-slate-600 font-mono bg-slate-50 p-1 rounded mb-1 last:mb-0">{renderSymbol(d)}</div>
+                            ))}
+                         </div>
+                       ))}
+                     </div>
+                   </div>
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        const WelcomeScreen = ({ playerName, setPlayerName, gameMode, setGameMode, ruleSet, setRuleSet, startGame, setScreen }) => (
+          <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 p-4">
+            <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md text-center">
+              <div className="w-16 h-16 text-indigo-600 mx-auto mb-4">
+                 <Icon name="brain" size={64} />
+              </div>
+              <h1 className="text-3xl font-bold text-slate-800 mb-2">邏輯證明大師</h1>
+              <p className="text-slate-500 mb-6">訓練你的演繹推理能力</p>
+              
+              <input 
+                type="text" 
+                placeholder="請輸入你的名字" 
+                className="w-full p-3 border border-slate-300 rounded-lg mb-4 focus:ring-2 focus:ring-indigo-500 outline-none"
+                value={playerName}
+                onChange={e => setPlayerName(e.target.value)}
+              />
+              
+              <div className="mb-2 text-left">
+                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">遊戲模式</label>
+                <div className="grid grid-cols-2 gap-3 mb-4">
+                  <button 
+                    onClick={() => setGameMode('practice')}
+                    className={`p-3 rounded-lg border-2 transition ${gameMode === 'practice' ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold' : 'border-slate-100 text-slate-500 hover:border-slate-300'}`}
+                  >
+                    <div className="mx-auto mb-1 flex justify-center"><Icon name="bookOpen" size={20} /></div>
+                    練習模式
+                  </button>
+                  <button 
+                    onClick={() => setGameMode('timed')}
+                    className={`p-3 rounded-lg border-2 transition ${gameMode === 'timed' ? 'border-indigo-600 bg-indigo-50 text-indigo-700 font-bold' : 'border-slate-100 text-slate-500 hover:border-slate-300'}`}
+                  >
+                    <div className="mx-auto mb-1 flex justify-center"><Icon name="clock" size={20} /></div>
+                    3分鐘挑戰
+                  </button>
+                </div>
+              </div>
+
+              <div className="mb-6 text-left">
+                 <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2 block">題目類型</label>
+                 <div className="grid grid-cols-2 gap-3">
+                    <button
+                      onClick={() => setRuleSet('basic')}
+                      className={`p-3 rounded-lg border-2 transition text-sm flex flex-col items-center justify-center ${ruleSet === 'basic' ? 'border-emerald-500 bg-emerald-50 text-emerald-700 font-bold' : 'border-slate-100 text-slate-500 hover:border-slate-300'}`}
+                    >
+                      <div className="mb-1"><Icon name="list" size={16} /></div>
+                      8條規則 (基礎)
+                    </button>
+                    <button
+                      onClick={() => setRuleSet('full')}
+                      className={`p-3 rounded-lg border-2 transition text-sm flex flex-col items-center justify-center ${ruleSet === 'full' ? 'border-emerald-500 bg-emerald-50 text-emerald-700 font-bold' : 'border-slate-100 text-slate-500 hover:border-slate-300'}`}
+                    >
+                      <div className="mb-1"><Icon name="grid" size={16} /></div>
+                      18條規則 (完整)
+                    </button>
+                 </div>
+                 {ruleSet === 'basic' && <p className="text-xs text-emerald-600 mt-2 text-center">* 適合新手，主要為蘊含規則</p>}
+              </div>
+
+              <div className="mb-6 text-left bg-slate-50 p-3 rounded-lg">
+                 <div className="flex items-center gap-2 mb-2">
+                    <Icon name="calculator" size={16} className="text-slate-500"/>
+                    <span className="text-xs font-bold text-slate-700">計分說明:</span>
+                 </div>
+                 <p className="text-xs text-slate-500 leading-relaxed">
+                   分數 = (基礎分 100 + 剩餘秒數) × 難度係數。<br/>
+                   <span className="text-red-500">注意：練習模式不計入排行榜。</span>
+                 </p>
+              </div>
+
+              <button 
+                onClick={startGame}
+                className="w-full bg-indigo-600 text-white py-3 rounded-lg font-bold hover:bg-indigo-700 transition flex items-center justify-center gap-2"
+              >
+                開始遊戲 <Icon name="chevronRight" size={20} />
+              </button>
+              
+              <button 
+                onClick={() => setScreen('leaderboard')}
+                className="mt-4 text-slate-500 hover:text-indigo-600 flex items-center justify-center gap-1 w-full"
+              >
+                <Icon name="trophy" size={16} className="mr-1" /> 查看排行榜
+              </button>
+            </div>
+          </div>
+        );
+
+        const LeaderboardScreen = ({ setScreen, initialViewMode }) => {
+          const [viewMode, setViewMode] = useState(initialViewMode || 'basic');
+          const [records, setRecords] = useState([]);
+
+          useEffect(() => {
+            try {
+              const stored = localStorage.getItem('logic_scores');
+              if (stored) {
+                setRecords(JSON.parse(stored));
+              }
+            } catch (e) {
+              console.error("Failed to load records", e);
+            }
+          }, []);
+
+          const filteredRecords = records.filter(rec => (rec.ruleSet || 'basic') === viewMode);
+
+          return (
+            <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 p-4">
+              <div className="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md text-center h-[600px] flex flex-col">
+                <div className="mx-auto mb-4 text-yellow-500 flex justify-center">
+                   <Icon name="trophy" size={64} />
+                </div>
+                <h2 className="text-2xl font-bold text-slate-800 mb-2">排行榜 (本機)</h2>
+                <p className="text-xs text-slate-400 mb-4">(僅顯示限時挑戰模式成績)</p>
+                
+                <div className="flex rounded-lg bg-slate-100 p-1 mb-6 flex-shrink-0">
+                  <button
+                    onClick={() => setViewMode('basic')}
+                    className={`flex-1 py-2 text-sm font-bold rounded-md transition ${viewMode === 'basic' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    8條規則 (基礎)
+                  </button>
+                  <button
+                    onClick={() => setViewMode('full')}
+                    className={`flex-1 py-2 text-sm font-bold rounded-md transition ${viewMode === 'full' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-500 hover:text-slate-700'}`}
+                  >
+                    18條規則 (進階)
+                  </button>
+                </div>
+                
+                <div className="space-y-3 mb-8 overflow-y-auto flex-1 pr-2">
+                  {filteredRecords.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center h-40 text-slate-300">
+                      <Icon name="save" size={32} className="mb-2 opacity-50"/>
+                      <p>尚無此模式紀錄</p>
+                    </div>
+                  ) : (
+                    filteredRecords.map((rec, i) => (
+                      <div key={i} className="flex justify-between items-center p-3 bg-slate-50 rounded-lg border border-slate-100 animate-in fade-in slide-in-from-bottom-2 duration-300" style={{animationDelay: `${i*50}ms`}}>
+                        <div className="flex items-center gap-3">
+                          <span className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-bold ${i===0 ? 'bg-yellow-100 text-yellow-600' : i===1? 'bg-slate-200 text-slate-600' : i===2 ? 'bg-orange-100 text-orange-600' : 'bg-slate-100 text-slate-400'}`}>
+                            {i + 1}
+                          </span>
+                          <div className="text-left">
+                            <span className="font-medium text-slate-700 block leading-tight truncate max-w-[120px]">{rec.name}</span>
+                            <span className="text-[10px] text-slate-400">{rec.date}</span>
+                          </div>
+                        </div>
+                        <span className="font-bold text-indigo-600 font-mono">{rec.score}</span>
+                      </div>
+                    ))
+                  )}
+                </div>
+
+                <button 
+                  onClick={() => setScreen('welcome')}
+                  className="w-full bg-slate-800 text-white py-3 rounded-lg font-bold hover:bg-slate-900 transition flex items-center justify-center gap-2 flex-shrink-0"
+                >
+                  <Icon name="rotateCcw" size={18} className="mr-1" /> 返回主選單
+                </button>
+              </div>
+            </div>
+          );
+        };
+
+        // ------------------------------------------------------------------
+        // 5. 主應用組件 (App)
+        // ------------------------------------------------------------------
+
+        function App() {
+          const [screen, setScreen] = useState('welcome');
+          const [playerName, setPlayerName] = useState('');
+          const [gameMode, setGameMode] = useState('practice');
+          const [ruleSet, setRuleSet] = useState('basic');
+          const [timeLeft, setTimeLeft] = useState(180);
+          const [score, setScore] = useState(0);
+          const [currentLevel, setCurrentLevel] = useState(null);
+          const [lines, setLines] = useState([]);
+          const [selectedLines, setSelectedLines] = useState([]);
+          const [isVertical, setIsVertical] = useState(window.innerWidth < 768);
+          const [soundEnabled, setSoundEnabled] = useState(true);
+          const [highlightedLines, setHighlightedLines] = useState([]); // For solution hints
+          
+          // Persistent Rule Deck
+          const ruleDeckRef = useRef([]);
+
+          // Modals & UI state
+          const [showAmbiguityModal, setShowAmbiguityModal] = useState(false);
+          const [ambiguityOptions, setAmbiguityOptions] = useState([]);
+          const [ambiguityCallback, setAmbiguityCallback] = useState(null);
+          const [showInputModal, setShowInputModal] = useState(false);
+          const [inputCallback, setInputCallback] = useState(null);
+          const [inputValue, setInputValue] = useState('');
+          const [showSolutionModal, setShowSolutionModal] = useState(false);
+          const [showConfirmModal, setShowConfirmModal] = useState(false); 
+          const [showRuleModal, setShowRuleModal] = useState(false);
+          const [toasts, setToasts] = useState([]); // Toast system
+
+          const timerRef = useRef(null);
+          const scoreRef = useRef(score);
+
+          useEffect(() => {
+            scoreRef.current = score;
+          }, [score]);
+
+          useEffect(() => {
+            const handleResize = () => {
+              if (window.innerWidth < 768) {
+                setIsVertical(true);
+              } else {
+                setIsVertical(false);
+              }
+            };
+            window.addEventListener('resize', handleResize);
+            return () => window.removeEventListener('resize', handleResize);
+          }, []);
+
+          useEffect(() => {
+            if (screen === 'game' && gameMode === 'timed') {
+              timerRef.current = setInterval(() => {
+                setTimeLeft((prev) => {
+                  if (prev <= 1) {
+                    handleGameOver(scoreRef.current);
+                    return 0;
+                  }
+                  return prev - 1;
+                });
+              }, 1000);
+            }
+            return () => clearInterval(timerRef.current);
+          }, [screen, gameMode]);
+
+          const addToast = (message, type = 'info') => {
+            const id = Date.now();
+            setToasts(prev => [...prev, { id, message, type }]);
+            setTimeout(() => {
+              setToasts(prev => prev.filter(t => t.id !== id));
+            }, 3000);
+          };
+
+          const playSound = (type) => {
+            if (!soundEnabled) return;
+            switch (type) {
+              case 'select': SoundController.playSelect(); break;
+              case 'success': SoundController.playSuccess(); break;
+              case 'error': SoundController.playError(); break;
+              case 'victory': SoundController.playVictory(); break;
+            }
+          };
+
+          const startGame = () => {
+            if (!playerName.trim()) {
+              addToast("請輸入名字！", 'error');
+              playSound('error');
+              return;
+            }
+            setScore(0);
+            setTimeLeft(180);
+            setScreen('game');
+            ruleDeckRef.current = []; // Reset deck on new game
+            loadNewLevel();
+          };
+
+          const restartGame = () => {
+             if (window.confirm("確定要重新開始嗎？將重置分數與時間。")) {
+               setScore(0);
+               setTimeLeft(180);
+               ruleDeckRef.current = []; // Reset deck
+               loadNewLevel();
+             }
+          };
+
+          const skipLevel = () => {
+            loadNewLevel();
+          };
+
+          const toggleLayout = () => {
+            setIsVertical(!isVertical);
+          };
+
+          const toggleSound = () => {
+            setSoundEnabled(!soundEnabled);
+          };
+
+          const undoLastStep = () => {
+            const lastLine = lines[lines.length - 1];
+            if (lastLine && lastLine.source !== '前提') {
+              setLines(prev => prev.slice(0, -1));
+              setSelectedLines([]);
+              playSound('select');
+            } else {
+              addToast("無法撤銷前提", 'error');
+              playSound('error');
+            }
+          };
+
+          const showSolution = () => {
+            if (gameMode === 'timed') {
+              setShowConfirmModal(true); 
+            } else {
+              setShowSolutionModal(true);
+            }
+          };
+
+          const confirmSolution = () => {
+            setScore(prev => Math.max(0, prev - 50));
+            setShowConfirmModal(false);
+            setShowSolutionModal(true);
+          };
+
+          const highlightSolutionStep = (refs) => {
+            const matchedIds = [];
+            refs.forEach(refStr => {
+              const found = lines.find(l => areEqual(l.content, refStr));
+              if (found) matchedIds.push(found.id);
+            });
+            
+            setHighlightedLines(matchedIds);
+            setTimeout(() => setHighlightedLines([]), 2000);
+          };
+
+          const loadNewLevel = () => {
+            const difficulty = score < 300 ? 'easy' : score < 800 ? 'medium' : 'hard';
+            const problem = generateProblem(difficulty, ruleSet === 'full', ruleDeckRef.current);
+            setCurrentLevel(problem);
+            setLines(problem.premises);
+            setSelectedLines([]);
+            setHighlightedLines([]);
+          };
+
+          const handleLineClick = (id) => {
+            playSound('select');
+            if (selectedLines.includes(id)) {
+              setSelectedLines(selectedLines.filter(x => x !== id));
+            } else {
+              setSelectedLines([...selectedLines, id]);
+            }
+          };
+
+          const checkVictory = (currentLines) => {
+            const lastLine = currentLines[currentLines.length - 1];
+            if (areEqual(lastLine.content, currentLevel.conclusion)) {
+              const difficultyMultiplier = currentLevel.difficulty === 'hard' ? 2.0 : currentLevel.difficulty === 'medium' ? 1.5 : 1.0;
+              const timeBonus = gameMode === 'timed' ? Math.floor(timeLeft / 5) : 0; 
+              const basePoints = 100;
+              const points = Math.floor((basePoints + timeBonus) * difficultyMultiplier);
+              
+              playSound('victory');
+              if (gameMode === 'timed') {
+                setScore(prev => prev + points);
+                setTimeout(() => {
+                  alert(`證明成功！\n基礎分: ${basePoints}\n時間獎勵: +${timeBonus}\n難度加成: x${difficultyMultiplier}\n--------------\n總分: ${points}`);
+                  loadNewLevel();
+                }, 300);
+              } else {
+                setTimeout(() => {
+                  addToast("證明成功！", 'success');
+                  setTimeout(loadNewLevel, 1000);
+                }, 300);
+              }
+            } else {
+              playSound('success');
+            }
+          };
+
+          const handleGameOver = (finalScore) => {
+            clearInterval(timerRef.current);
+            const scoreToSave = finalScore !== undefined ? finalScore : score;
+            saveScore(scoreToSave);
+            setScreen('leaderboard');
+          };
+
+          const endGameNow = () => {
+            handleGameOver(score);
+          };
+
+          const saveScore = (scoreToSave) => {
+            if (gameMode !== 'timed') return;
+
+            try {
+              const records = JSON.parse(localStorage.getItem('logic_scores') || '[]');
+              records.push({ 
+                name: playerName, 
+                score: scoreToSave, 
+                date: new Date().toLocaleDateString(),
+                ruleSet: ruleSet 
+              });
+              records.sort((a, b) => b.score - a.score);
+              localStorage.setItem('logic_scores', JSON.stringify(records.slice(0, 50)));
+            } catch (e) {
+              console.error("Local storage error:", e);
+              addToast("紀錄儲存失敗", 'error');
+            }
+          };
+
+          const addProofLine = (content, ruleName, refs) => {
+            const newLine = {
+              id: lines.length + 1,
+              content: stripOuterParens(content),
+              source: ruleName,
+              ref: refs
+            };
+            const newLines = [...lines, newLine];
+            setLines(newLines);
+            setSelectedLines([]);
+            checkVictory(newLines);
+          };
+
+          // ... (Recursive DN and Rule Logic)
+          const getRecursiveDnOptions = (formula) => {
+            const options = new Set();
+            const stripped = stripOuterParens(formula);
+            options.add(`~~(${stripped})`);
+            if (stripped.startsWith('~~')) options.add(stripped.slice(2));
+
+            const s = splitFormula(stripped);
+            if (s.op) {
+              if (s.op === SYMBOLS.NOT) {
+                const subOptions = getRecursiveDnOptions(s.right);
+                subOptions.forEach(sub => options.add(`~(${sub})`));
+              } else {
+                const leftOptions = getRecursiveDnOptions(s.left);
+                leftOptions.forEach(l => options.add(`(${l})${s.op}(${s.right})`));
+                const rightOptions = getRecursiveDnOptions(s.right);
+                rightOptions.forEach(r => options.add(`(${s.left})${s.op}(${r})`));
+              }
+            }
+            return Array.from(options).map(opt => ({ label: opt, value: opt }));
+          };
+
+          // Generic Equivalence Logic (reused from previous but ensures all rules are covered)
+          const getPossibleEquivalences = (formula, ruleCode) => {
+            const options = new Set();
+            const getTransformations = (f) => {
+                const s = splitFormula(f);
+                const transforms = [];
+                const left = s.left;
+                const right = s.right;
+                const op = s.op;
+
+                if (ruleCode === 'DeM') {
+                    if (f.startsWith('~')) {
+                        const inner = splitFormula(f.slice(1));
+                        if (inner.op === SYMBOLS.AND) transforms.push(`~${inner.left}${SYMBOLS.OR}~${inner.right}`);
+                        if (inner.op === SYMBOLS.OR) transforms.push(`~${inner.left}${SYMBOLS.AND}~${inner.right}`);
+                    }
+                    if (op === SYMBOLS.OR && left.startsWith('~') && right.startsWith('~')) {
+                        transforms.push(`~(${left.slice(1)}${SYMBOLS.AND}${right.slice(1)})`);
+                    }
+                    if (op === SYMBOLS.AND && left.startsWith('~') && right.startsWith('~')) {
+                        transforms.push(`~(${left.slice(1)}${SYMBOLS.OR}${right.slice(1)})`);
+                    }
+                     // Loose checks
+                     if (op === SYMBOLS.AND) transforms.push(`~(~${left}${SYMBOLS.OR}~${right})`);
+                     if (op === SYMBOLS.OR) transforms.push(`~(~${left}${SYMBOLS.AND}~${right})`);
+                }
+                if (ruleCode === 'Comm' && (op === SYMBOLS.AND || op === SYMBOLS.OR)) {
+                    transforms.push(`${right}${op}${left}`);
+                }
+                if (ruleCode === 'Assoc' && (op === SYMBOLS.AND || op === SYMBOLS.OR)) {
+                    const sLeft = splitFormula(left);
+                    if (sLeft.op === op) transforms.push(`${sLeft.left}${op}(${sLeft.right}${op}${right})`);
+                    const sRight = splitFormula(right);
+                    if (sRight.op === op) transforms.push(`(${left}${op}${sRight.left})${op}${sRight.right}`);
+                }
+                if (ruleCode === 'Dist') {
+                    if (op === SYMBOLS.AND) {
+                        const sRight = splitFormula(right);
+                        if (sRight.op === SYMBOLS.OR) transforms.push(`(${left}${SYMBOLS.AND}${sRight.left})${SYMBOLS.OR}(${left}${SYMBOLS.AND}${sRight.right})`);
+                        const sLeft = splitFormula(left);
+                        if (sLeft.op === SYMBOLS.OR) transforms.push(`(${sLeft.left}${SYMBOLS.AND}${right})${SYMBOLS.OR}(${sLeft.right}${SYMBOLS.AND}${right})`);
+                    }
+                    if (op === SYMBOLS.OR) {
+                        const sRight = splitFormula(right);
+                        if (sRight.op === SYMBOLS.AND) transforms.push(`(${left}${SYMBOLS.OR}${sRight.left})${SYMBOLS.AND}(${left}${SYMBOLS.OR}${sRight.right})`);
+                        const sLeft = splitFormula(left);
+                        if (sLeft.op === SYMBOLS.AND) transforms.push(`(${sLeft.left}${SYMBOLS.OR}${right})${SYMBOLS.AND}(${sLeft.right}${SYMBOLS.OR}${right})`);
+                        
+                        const sL = splitFormula(left);
+                        const sR = splitFormula(right);
+                        if (sL.op === SYMBOLS.AND && sR.op === SYMBOLS.AND) {
+                            if (areEqual(sL.left, sR.left)) transforms.push(`${sL.left}${SYMBOLS.AND}(${sL.right}${SYMBOLS.OR}${sR.right})`);
+                            if (areEqual(sL.right, sR.right)) transforms.push(`(${sL.left}${SYMBOLS.OR}${sR.left})${SYMBOLS.AND}${sL.right}`);
+                        }
+                    }
+                     if (op === SYMBOLS.AND) { // Reverse for OR over AND
+                        const sL = splitFormula(left);
+                        const sR = splitFormula(right);
+                        if (sL.op === SYMBOLS.OR && sR.op === SYMBOLS.OR) {
+                            if (areEqual(sL.left, sR.left)) transforms.push(`${sL.left}${SYMBOLS.OR}(${sL.right}${SYMBOLS.AND}${sR.right})`);
+                        }
+                     }
+                }
+                if (ruleCode === 'Equiv' && op === SYMBOLS.IFF) {
+                    transforms.push(`(${left}${SYMBOLS.IMP}${right})${SYMBOLS.AND}(${right}${SYMBOLS.IMP}${left})`);
+                    transforms.push(`(${left}${SYMBOLS.AND}${right})${SYMBOLS.OR}(~${left}${SYMBOLS.AND}~${right})`);
+                }
+                if (ruleCode === 'Equiv') {
+                     if (op === SYMBOLS.AND) {
+                        const l = splitFormula(left);
+                        const r = splitFormula(right);
+                        if (l.op === SYMBOLS.IMP && r.op === SYMBOLS.IMP && areEqual(l.left, r.right) && areEqual(l.right, r.left)) {
+                            transforms.push(`${l.left}${SYMBOLS.IFF}${l.right}`);
+                        }
+                     }
+                     if (op === SYMBOLS.OR) {
+                        const l = splitFormula(left);
+                        const r = splitFormula(right);
+                        if (l.op === SYMBOLS.AND && r.op === SYMBOLS.AND) {
+                           const ln1 = normalizeFormula('~' + l.left);
+                           const ln2 = normalizeFormula(r.left);
+                           const rn1 = normalizeFormula('~' + l.right);
+                           const rn2 = normalizeFormula(r.right);
+                           if (areEqual(ln1, ln2) && areEqual(rn1, rn2)) {
+                                transforms.push(`${l.left}${SYMBOLS.IFF}${l.right}`);
+                           }
+                        }
+                     }
+                }
+                if (ruleCode === 'Taut') {
+                    transforms.push(`${f}${SYMBOLS.AND}${f}`);
+                    transforms.push(`${f}${SYMBOLS.OR}${f}`);
+                    if ((op === SYMBOLS.AND || op === SYMBOLS.OR) && areEqual(left, right)) transforms.push(left);
+                }
+                if (ruleCode === 'Impl') {
+                    if (op === SYMBOLS.IMP) transforms.push(`~${left}${SYMBOLS.OR}${right}`);
+                    if (op === SYMBOLS.OR) {
+                       if (left.startsWith('~')) {
+                         transforms.push(`${left.slice(1)}${SYMBOLS.IMP}${right}`);
+                       }
+                       transforms.push(`~(${left})${SYMBOLS.IMP}${right}`);
+                    }
+                }
+                if (ruleCode === 'Contra' && op === SYMBOLS.IMP) {
+                    transforms.push(`~(${right})${SYMBOLS.IMP}~(${left})`); 
+                    if (left.startsWith('~') && right.startsWith('~')) {
+                        transforms.push(`${right.slice(1)}${SYMBOLS.IMP}${left.slice(1)}`);
+                    }
+                }
+                if (ruleCode === 'Exp' && op === SYMBOLS.IMP) {
+                    const sLeft = splitFormula(left);
+                    if (sLeft.op === SYMBOLS.AND) transforms.push(`${sLeft.left}${SYMBOLS.IMP}(${sLeft.right}${SYMBOLS.IMP}${right})`);
+                    const sRight = splitFormula(right);
+                    if (sRight.op === SYMBOLS.IMP) transforms.push(`(${left}${SYMBOLS.AND}${sRight.left})${SYMBOLS.IMP}${sRight.right}`);
+                }
+                if (ruleCode === 'DN') {
+                    transforms.push(`~~(${f})`);
+                    if (f.startsWith('~~')) transforms.push(f.slice(2));
+                }
+                return transforms;
+            };
+
+            const recurse = (currentF) => {
+                let results = [];
+                const s = splitFormula(currentF);
+                results.push(...getTransformations(currentF));
+                if (s.op) {
+                    if (s.op === SYMBOLS.NOT) {
+                        recurse(s.right).forEach(sub => results.push(`~(${sub})`));
+                    } else {
+                        recurse(s.left).forEach(l => results.push(`(${l})${s.op}(${s.right})`));
+                        recurse(s.right).forEach(r => results.push(`(${s.left})${s.op}(${r})`));
+                    }
+                }
+                return results;
+            };
+            const rawOptions = recurse(stripOuterParens(formula));
+            rawOptions.forEach(opt => options.add(opt));
+            return Array.from(options).map(opt => ({ label: opt, value: opt }));
+          };
+
+          const applyRule = (ruleCode) => {
+            const lineObjs = selectedLines.map(id => lines.find(l => l.id === id));
+            if (lineObjs.length === 0) return;
+
+            if (ruleCode === 'CD') {
+              if (lineObjs.length === 2 || lineObjs.length === 3) {
+                 tryApplyCD(lineObjs);
+              } else {
+                 addToast("CD (二難推論) 需要 2 或 3 個前提", 'error');
+                 playSound('error');
+              }
+              return;
+            }
+
+            if (ruleCode === 'Conj') {
+              if (lineObjs.length !== 2) {
+                 addToast("Conj (連言律) 需要 2 個前提", 'error');
+                 playSound('error');
+                 return;
+              }
+              const [l1, l2] = lineObjs;
+              promptAmbiguity([
+                 { label: `(${l1.content})${SYMBOLS.AND}(${l2.content})`, value: `(${l1.content})${SYMBOLS.AND}(${l2.content})` },
+                 { label: `(${l2.content})${SYMBOLS.AND}(${l1.content})`, value: `(${l2.content})${SYMBOLS.AND}(${l1.content})` }
+              ], (val) => addProofLine(val, 'Conj', [l1.id, l2.id]));
+              return;
+            }
+
+            if (['MP', 'MT', 'HS', 'DS'].includes(ruleCode)) {
+              if (lineObjs.length !== 2) {
+                addToast("此規則需要兩個前提", 'error');
+                playSound('error');
+                return;
+              }
+              tryApplyBinaryRule(ruleCode, lineObjs[0], lineObjs[1]);
+            } else if (['Simp', 'Add'].includes(ruleCode)) {
+                if (lineObjs.length !== 1) {
+                    addToast("此規則僅需一個前提", 'error');
+                    playSound('error');
+                    return;
+                }
+                tryApplyUnaryRule(ruleCode, lineObjs[0]);
+            } else {
+                if (lineObjs.length !== 1) {
+                    addToast("此規則僅需一個前提", 'error');
+                    playSound('error');
+                    return;
+                }
+                const options = getPossibleEquivalences(lineObjs[0].content, ruleCode);
+                if (options.length > 0) {
+                    promptAmbiguity(options, (val) => addProofLine(val, ruleCode, [lineObjs[0].id]));
+                } else {
+                    addToast("此規則無法應用於選中的行", 'error');
+                    playSound('error');
+                }
+            }
+          };
+
+          const tryApplyCD = (lineObjs) => {
+            const implications = [];
+            const disjunctions = [];
+
+            lineObjs.forEach(l => {
+               const s = splitFormula(l.content);
+               if (s.op === SYMBOLS.IMP) implications.push({ ...s, ref: l.id });
+               else if (s.op === SYMBOLS.OR) disjunctions.push({ ...s, ref: l.id });
+               else if (s.op === SYMBOLS.AND) {
+                  const leftS = splitFormula(s.left);
+                  const rightS = splitFormula(s.right);
+                  if (leftS.op === SYMBOLS.IMP && rightS.op === SYMBOLS.IMP) {
+                     implications.push({ ...leftS, ref: l.id });
+                     implications.push({ ...rightS, ref: l.id });
+                  }
+               }
+            });
+
+            if (implications.length < 2 || disjunctions.length < 1) {
+              addToast("無法應用 CD：需要兩個條件句 (P>Q, R>S) 和一個選言句 (P|R)", 'error');
+              playSound('error');
+              return;
+            }
+
+            for (let imp1 of implications) {
+              for (let imp2 of implications) {
+                if (imp1 === imp2 && lineObjs.length > 1) continue; 
+                
+                for (let disj of disjunctions) {
+                   const matchNormal = areEqual(disj.left, imp1.left) && areEqual(disj.right, imp2.left);
+                   const matchSwap = areEqual(disj.right, imp1.left) && areEqual(disj.left, imp2.left);
+                   
+                   if (matchNormal || matchSwap) {
+                      const result = `${imp1.right}${SYMBOLS.OR}${imp2.right}`;
+                      const refs = [...new Set([imp1.ref, imp2.ref, disj.ref])].sort((a,b)=>a-b);
+                      addProofLine(result, 'CD', refs);
+                      return;
+                   }
+                }
+              }
+            }
+            addToast("CD 規則不適用於所選前提", 'error');
+            playSound('error');
+          };
+
+          const tryApplyBinaryRule = (rule, l1, l2) => {
+            let result = null;
+            const pairs = [[l1, l2], [l2, l1]];
+            
+            for (let [p1, p2] of pairs) {
+              const f1 = p1.content;
+              const f2 = p2.content;
+              const s1 = splitFormula(f1);
+              const s2 = splitFormula(f2);
+
+              switch (rule) {
+                case 'MP': // P>Q, P ⊢ Q
+                  if (s1.op === SYMBOLS.IMP && areEqual(s1.left, f2)) {
+                    result = s1.right;
+                  }
+                  break;
+                case 'MT': // P>Q, ~Q ⊢ ~P
+                  if (s1.op === SYMBOLS.IMP) {
+                     const negRight = `~${stripOuterParens(s1.right)}`;
+                     if (areEqual(f2, negRight)) {
+                       result = `~${stripOuterParens(s1.left)}`;
+                     }
+                  }
+                  break;
+                case 'HS': // P>Q, Q>R ⊢ P>R
+                  if (s1.op === SYMBOLS.IMP && s2.op === SYMBOLS.IMP) {
+                    if (areEqual(s1.right, s2.left)) result = `${s1.left}${SYMBOLS.IMP}${s2.right}`;
+                  }
+                  break;
+                case 'DS': // P|Q, ~P ⊢ Q
+                  if (s1.op === SYMBOLS.OR) {
+                     const negLeft = `~${stripOuterParens(s1.left)}`;
+                     const negRight = `~${stripOuterParens(s1.right)}`;
+                     if (areEqual(f2, negLeft)) result = s1.right;
+                     else if (areEqual(f2, negRight)) result = s1.left;
+                  }
+                  break;
+              }
+              if (result) {
+                addProofLine(result, rule, [p1.id, p2.id].sort());
+                return;
+              }
+            }
+            addToast("規則應用無效或前提不匹配", 'error');
+            playSound('error');
+          };
+
+          const tryApplyUnaryRule = (rule, l1) => {
+            const f = l1.content;
+            const s = splitFormula(f);
+            let options = [];
+
+            switch (rule) {
+              case 'Simp': 
+                if (s.op === SYMBOLS.AND) {
+                  options = [
+                    { label: `取得左側: ${s.left}`, value: s.left },
+                    { label: `取得右側: ${s.right}`, value: s.right }
+                  ];
+                }
+                break;
+              case 'Add': 
+                setInputValue('');
+                // Store the callback function itself in state
+                setInputCallback(() => (val) => {
+                   if (!val) return;
+                   promptAmbiguity([
+                     { label: `(${f})${SYMBOLS.OR}(${val})`, value: `(${f})${SYMBOLS.OR}(${val})` },
+                     { label: `(${val})${SYMBOLS.OR}(${f})`, value: `(${val})${SYMBOLS.OR}(${f})` }
+                   ], (final) => addProofLine(final, 'Add', [l1.id]));
+                });
+                setShowInputModal(true);
+                return; 
+            }
+
+            if (options.length > 0) {
+              promptAmbiguity(options, (val) => addProofLine(val, rule, [l1.id]));
+            } else {
+              addToast("此規則無法應用於選中的行", 'error');
+              playSound('error');
+            }
+          };
+
+          const promptAmbiguity = (opts, callback) => {
+            setAmbiguityOptions(opts);
+            setAmbiguityCallback(() => callback);
+            setShowAmbiguityModal(true);
+          };
+
+          // --- Render Game Screen ---
+
+          if (screen === 'welcome') {
+            return <WelcomeScreen 
+              playerName={playerName} setPlayerName={setPlayerName}
+              gameMode={gameMode} setGameMode={setGameMode}
+              ruleSet={ruleSet} setRuleSet={setRuleSet}
+              startGame={startGame} setScreen={setScreen}
+            />;
+          }
+
+          if (screen === 'leaderboard') {
+            return <LeaderboardScreen setScreen={setScreen} initialViewMode={ruleSet} />;
+          }
+
+          return (
+            <div className="flex flex-col h-screen bg-slate-100 overflow-hidden relative">
+              {/* Toast Overlay */}
+              <ToastContainer toasts={toasts} />
+              
+              {/* Rule Reference Modal */}
+              <RuleModal show={showRuleModal} onClose={() => setShowRuleModal(false)} />
+
+              {/* Header */}
+              <header className="bg-white shadow-sm p-4 flex justify-between items-center z-10">
+                <div className="flex items-center gap-3">
+                  <div className="bg-indigo-100 p-2 rounded-full"><Icon name="brain" size={20} className="text-indigo-600" /></div>
+                  <div>
+                    <h2 className="font-bold text-slate-800">{gameMode === 'timed' ? '限時挑戰' : '練習模式'}</h2>
+                    <div className="text-xs text-slate-500">玩家: {playerName} | 分數: {score}</div>
+                  </div>
+                </div>
+                
+                {gameMode === 'timed' && (
+                  <div className={`flex items-center gap-2 text-xl font-mono font-bold ${timeLeft < 30 ? 'text-red-500' : 'text-slate-700'}`}>
+                    <Icon name="clock" size={20} />
+                    {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
+                  </div>
+                )}
+
+                <div className="flex gap-2">
+                   <button 
+                    onClick={toggleSound} 
+                    className={`flex items-center justify-center p-2 rounded border transition ${soundEnabled ? 'bg-indigo-50 border-indigo-200 text-indigo-600' : 'bg-slate-100 border-slate-300 text-slate-400'}`}
+                    title={soundEnabled ? "靜音" : "開啟聲音"}
+                   >
+                     {soundEnabled ? <Icon name="volume2" size={20} /> : <Icon name="volumeX" size={20} />}
+                   </button>
+                   <button 
+                    onClick={toggleLayout} 
+                    className="flex items-center justify-center p-2 bg-slate-100 text-slate-600 rounded hover:bg-slate-200 border border-slate-300 transition"
+                    title={isVertical ? "切換為橫式版面" : "切換為直式版面"}
+                   >
+                     {isVertical ? <Icon name="monitor" size={20} /> : <Icon name="smartphone" size={20} />}
+                   </button>
+                   <button 
+                    onClick={undoLastStep} 
+                    className="flex items-center justify-center p-2 bg-orange-50 text-orange-600 rounded hover:bg-orange-100 border border-orange-200 transition"
+                    title="撤銷上一步"
+                   >
+                     <Icon name="undo" size={20} />
+                   </button>
+                   <button 
+                    onClick={showSolution} 
+                    className="flex items-center gap-1 px-3 py-1 bg-purple-50 text-purple-600 rounded hover:bg-purple-100 border border-purple-200 transition"
+                    title="查看解答"
+                   >
+                     <Icon name="lightbulb" size={16} /> <span className="hidden sm:inline">解答</span>
+                   </button>
+                   <button 
+                    onClick={skipLevel} 
+                    className="flex items-center gap-1 px-3 py-1 bg-blue-50 text-blue-600 rounded hover:bg-blue-100 border border-blue-200 transition"
+                    title="跳過本題"
+                   >
+                     <Icon name="skipForward" size={16} /> <span className="hidden sm:inline">跳過</span>
+                   </button>
+                   <button 
+                    onClick={endGameNow} 
+                    className="flex items-center gap-1 px-3 py-1 bg-yellow-50 text-yellow-600 rounded hover:bg-yellow-100 border border-yellow-200 transition font-bold"
+                    title="結束"
+                   >
+                     <Icon name="flag" size={16} />
+                   </button>
+                   <button onClick={() => setScreen('welcome')} className="text-slate-400 hover:text-slate-600" title="回主選單">
+                     <Icon name="xCircle" size={24} />
+                   </button>
+                </div>
+              </header>
+
+              {/* Main Content Area: Responsive Layout */}
+              <div className={`flex flex-1 overflow-hidden ${isVertical ? 'flex-col' : 'flex-row'}`}>
+                
+                {/* Proof Area (Left/Top) */}
+                <div className={`flex-1 p-4 overflow-y-auto ${isVertical ? 'h-3/5 border-b-2 border-slate-200' : 'h-full border-r border-slate-200'}`}>
+                  <div className="max-w-3xl mx-auto h-full flex flex-col">
+                    {/* Goal Card */}
+                    <div className="bg-white p-4 rounded-xl shadow-sm mb-4 border-l-4 border-indigo-500 flex justify-between items-center flex-shrink-0">
+                      <div>
+                        <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">目標結論</span>
+                        <div className="text-2xl font-serif text-slate-800 mt-1">
+                          {currentLevel ? renderSymbol(currentLevel.conclusion) : 'Loading...'}
+                        </div>
+                      </div>
+                      <Icon name="helpCircle" size={24} className="text-slate-300" />
+                    </div>
+
+                    {/* Proof Table */}
+                    <div className="bg-white rounded-xl shadow-sm overflow-hidden flex-1 flex flex-col">
+                      <div className="overflow-y-auto flex-1">
+                        <table className="w-full text-left">
+                          <thead className="bg-slate-50 border-b border-slate-100 sticky top-0 z-10">
+                            <tr>
+                              <th className="p-3 w-12 text-slate-500 font-medium">#</th>
+                              <th className="p-3 text-slate-500 font-medium">命題</th>
+                              <th className="p-3 text-slate-500 font-medium w-32">依據</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100">
+                            {lines.map((line, idx) => {
+                              const isHighlighted = highlightedLines.includes(line.id);
+                              // Check if it's the last line (newest) to animate
+                              const isNew = idx === lines.length - 1 && lines.length > currentLevel?.premises?.length;
+                              
+                              return (
+                                <tr 
+                                  key={line.id} 
+                                  onClick={() => handleLineClick(line.id)}
+                                  className={`cursor-pointer transition-colors duration-300 ${
+                                    selectedLines.includes(line.id) ? 'bg-indigo-50 ring-1 ring-inset ring-indigo-200' : 
+                                    isHighlighted ? 'bg-yellow-100 ring-2 ring-inset ring-yellow-400' : 
+                                    'hover:bg-slate-50'
+                                  } ${isNew ? 'animate-pulse' : ''}`}
+                                >
+                                  <td className="p-3 font-mono text-slate-400">{line.id}</td>
+                                  <td className="p-3 text-lg font-serif text-slate-800 break-all">
+                                    {renderSymbol(line.content)}
+                                  </td>
+                                  <td className="p-3 text-xs text-slate-500">
+                                    <span className="bg-slate-100 px-2 py-1 rounded text-slate-600 font-medium">
+                                      {line.source} {line.ref.length > 0 ? `(${line.ref.join(', ')})` : ''}
+                                    </span>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      <div className="p-2 bg-slate-50 border-t border-slate-100 text-center text-slate-400 text-xs">
+                        點擊上方行號可多選前提
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Rule Toolbox (Right/Bottom) */}
+                <div className={`bg-white flex flex-col shadow-xl z-20 ${isVertical ? 'h-2/5 w-full' : 'w-80 h-full'}`}>
+                  <div className="p-3 border-b border-slate-100 bg-slate-50 flex-shrink-0 flex justify-between items-center">
+                    <h3 className="font-bold text-slate-700 flex items-center gap-2 text-sm">
+                      <Icon name="settings" size={16} /> 邏輯工具箱
+                    </h3>
+                    <button 
+                      onClick={() => setShowRuleModal(true)}
+                      className="text-xs text-indigo-600 flex items-center gap-1 hover:bg-indigo-50 px-2 py-1 rounded transition"
+                    >
+                      <Icon name="book" size={14} /> 規則百科
+                    </button>
+                  </div>
+                  
+                  <div className="flex-1 overflow-y-auto p-2">
+                    <div className="mb-4">
+                      <div className="text-xs font-bold text-slate-400 px-2 mb-2">蘊含規則 (Implication)</div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {RULES.IMPLICATION.map(r => (
+                          <button
+                            key={r.code}
+                            onClick={() => applyRule(r.code)}
+                            className="flex flex-col items-center justify-center p-2 rounded hover:bg-indigo-50 border border-slate-100 hover:border-indigo-200 transition text-center group active:bg-indigo-100"
+                          >
+                            <span className="font-bold text-slate-700 group-hover:text-indigo-700 text-sm">{r.code}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Always show Equivalence Rules */}
+                    <div>
+                      <div className="text-xs font-bold text-slate-400 px-2 mb-2 mt-2">等值規則 (Equivalence)</div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {RULES.EQUIVALENCE.map(r => (
+                          <button
+                            key={r.code}
+                            onClick={() => applyRule(r.code)}
+                            className="flex flex-col items-center justify-center p-2 rounded hover:bg-emerald-50 border border-slate-100 hover:border-emerald-200 transition text-center group active:bg-emerald-100"
+                          >
+                            <span className="font-bold text-slate-700 group-hover:text-emerald-700 text-sm">{r.code}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Ambiguity Modal */}
+              {showAmbiguityModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                  <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm max-h-[80vh] flex flex-col animate-in zoom-in-95 duration-200">
+                    <h3 className="text-lg font-bold mb-4 text-slate-800 flex-shrink-0">請選擇推論結果</h3>
+                    <div className="space-y-2 overflow-y-auto flex-1">
+                      {ambiguityOptions.map((opt, idx) => (
+                        <button
+                          key={idx}
+                          onClick={() => {
+                            ambiguityCallback(opt.value);
+                            setShowAmbiguityModal(false);
+                          }}
+                          className="w-full p-3 text-left bg-slate-50 hover:bg-indigo-50 border border-slate-200 rounded-lg transition font-serif text-lg break-all"
+                        >
+                          {renderSymbol(opt.label)}
+                        </button>
+                      ))}
+                    </div>
+                    <button 
+                      onClick={() => setShowAmbiguityModal(false)}
+                      className="mt-4 w-full py-2 text-slate-500 hover:text-slate-800 border-t border-slate-100 pt-2 flex-shrink-0"
+                    >
+                      取消
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Input Modal for Addition */}
+              {showInputModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                  <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95 duration-200">
+                    <h3 className="text-lg font-bold mb-4 text-slate-800">加法律 (Add)</h3>
+                    <p className="text-sm text-slate-500 mb-2">請輸入要加入的命題字母 (例如 Q, R):</p>
+                    <input
+                      type="text"
+                      autoFocus
+                      className="w-full p-3 border border-slate-300 rounded-lg mb-4 text-lg font-serif uppercase"
+                      value={inputValue}
+                      onChange={(e) => setInputValue(e.target.value.toUpperCase())}
+                      placeholder="Q"
+                    />
+                    <div className="flex gap-2">
+                      <button 
+                        onClick={() => setShowInputModal(false)}
+                        className="flex-1 py-2 text-slate-500 hover:bg-slate-100 rounded-lg"
+                      >
+                        取消
+                      </button>
+                      <button 
+                        onClick={() => {
+                          if (inputValue) {
+                            inputCallback(inputValue);
+                            setShowInputModal(false);
+                          }
+                        }}
+                        className="flex-1 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700"
+                      >
+                        確認
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Custom Confirm Modal for Solution */}
+              {showConfirmModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                  <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm animate-in zoom-in-95 duration-200">
+                    <h3 className="text-lg font-bold mb-4 text-slate-800 flex items-center gap-2">
+                      <Icon name="alertTriangle" size={24} className="text-yellow-500" /> 警告
+                    </h3>
+                    <p className="text-slate-600 mb-6">
+                      挑戰模式下觀看解答將會扣除 <span className="font-bold text-red-500">50 分</span>！<br/>
+                      確定要繼續嗎？
+                    </p>
+                    <div className="flex gap-3">
+                      <button 
+                        onClick={() => setShowConfirmModal(false)}
+                        className="flex-1 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50"
+                      >
+                        取消
+                      </button>
+                      <button 
+                        onClick={confirmSolution}
+                        className="flex-1 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 font-bold"
+                      >
+                        確定扣分觀看
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Solution Modal */}
+              {showSolutionModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+                  <div className="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md max-h-[80vh] flex flex-col animate-in zoom-in-95 duration-200">
+                    <h3 className="text-lg font-bold mb-4 text-slate-800 flex-shrink-0 flex items-center gap-2">
+                      <Icon name="lightbulb" size={24} className="text-yellow-500" /> 參考解答路徑
+                    </h3>
+                    <p className="text-xs text-slate-500 mb-2 px-1">點擊步驟可高亮顯示對應前提</p>
+                    <div className="space-y-3 overflow-y-auto flex-1 p-2 bg-slate-50 rounded border border-slate-100">
+                      {currentLevel?.solution?.length > 0 ? (
+                        currentLevel.solution.map((step, idx) => (
+                          <div 
+                            key={idx} 
+                            onClick={() => highlightSolutionStep(step.refs)}
+                            className="text-sm text-slate-700 font-mono border-b border-slate-200 pb-2 last:border-0 cursor-pointer hover:bg-indigo-50 p-2 rounded transition-colors"
+                          >
+                            <span className="font-bold text-indigo-600 mr-2">Step {idx + 1}:</span>
+                            {renderSymbol(step.desc)}
+                          </div>
+                        ))
+                      ) : (
+                        <div className="text-center text-slate-400 py-4">無可用解答步驟</div>
+                      )}
+                    </div>
+                    <button 
+                      onClick={() => setShowSolutionModal(false)}
+                      className="mt-4 w-full py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition"
+                    >
+                      關閉
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        }
+
+        // Render the App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
